@@ -1,0 +1,18 @@
+name: Test GitHub
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install israeli-prices httpx
+      - run: python ilp_gh_test.py 2>&1 | tee rapport.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport
+          path: rapport.txt
