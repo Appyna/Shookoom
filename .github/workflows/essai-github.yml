@@ -1,0 +1,35 @@
+name: Essai complet lecture seule
+on:
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "Magasins lus par supermarché (0 = tous)"
+        default: "5"
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install israeli-prices httpx kaggle six python-slugify
+      - name: Essai
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          STORES_PER_CHAIN: ${{ github.event.inputs.stores }}
+        run: python -u gh_essai.py 2>&1 | tee progress.log
+      - name: Rapport
+        if: always()
+        run: cat rapport.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport
+          path: |
+            rapport.txt
+            rapport_detail.txt
+            progress.log
