@@ -1,0 +1,65 @@
+name: Test des 3 sources
+on: workflow_dispatch
+jobs:
+  magasins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install israeli-prices httpx kaggle six python-slugify
+      - name: Israeli-prices et Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: python -u gh_magasins.py 2>&1 | tee progress_magasins.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: magasins
+          path: |
+            magasins.json
+            rapport_magasins.txt
+  scraper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.0.15", "1.1.5"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "il-supermarket-scraper==${{ matrix.version }}"
+      - name: il-supermarket-scraper ${{ matrix.version }}
+        env:
+          SCRAPER_VERSION: ${{ matrix.version }}
+        run: python -u gh_scraper.py 2>&1 | tee progress_scraper.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scraper-${{ matrix.version }}
+          path: scraper_${{ matrix.version }}.json
+  comparaison:
+    needs: [magasins, scraper]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          path: data
+          merge-multiple: true
+      - name: Rapport
+        run: python gh_compare.py data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparaison
+          path: comparaison.txt
